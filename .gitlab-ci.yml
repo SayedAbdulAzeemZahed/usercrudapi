@@ -16,21 +16,31 @@ test:
 
 docker_build_push:
   stage: docker
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
+  tags:
+    - win-docker-runner-usercrudapi
+  variables:
+    DOCKER_BUILDKIT: "0"
+    COMPOSE_HTTP_TIMEOUT: "300"
+    DOCKER_CLIENT_TIMEOUT: "300"
   script:
-    - mkdir -p /kaniko/.docker
-    - echo "{\"auths\":{\"${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com\":{\"username\":\"AWS\",\"password\":\"${ECR_PASSWORD}\"}}}" > /kaniko/.docker/config.json
-    - >
-      /kaniko/executor
-      --context .
-      --dockerfile Dockerfile
-      --destination ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${CI_COMMIT_SHORT_SHA}
-      --destination ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:latest
-      --push-retry 5
-      --image-fs-extract-retry 5
-      --snapshotMode=redo
+    - aws --version
+    - docker --version
+
+    # Login to ECR
+    - aws ecr get-login-password --region $AWS_REGION |
+      docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+
+    # Build image (no BuildKit)
+    - docker build --progress=plain -t "$ECR_REPO:$CI_COMMIT_SHORT_SHA" .
+
+    # Tag image
+    - docker tag "$ECR_REPO:$CI_COMMIT_SHORT_SHA" \
+      "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$CI_COMMIT_SHORT_SHA"
+
+    # Push ONLY ONE tag first
+    - docker push "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$CI_COMMIT_SHORT_SHA"
   only:
     - main
+
+
 
