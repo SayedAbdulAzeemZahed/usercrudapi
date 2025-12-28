@@ -18,20 +18,15 @@ test:
 
 docker_build_push:
   stage: docker
-  image: docker:27
-  services:
-    - name: docker:27-dind
-      command: ["--mtu=1460"]
-  before_script:
-    - apk add --no-cache python3 py3-pip
-    - pip3 install --no-cache-dir awscli
-    - aws --version
-    - aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
   script:
-    - docker build -t "$ECR_REPO:$IMAGE_TAG" .
-    - docker tag "$ECR_REPO:$IMAGE_TAG" "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$IMAGE_TAG"
-    - docker tag "$ECR_REPO:$IMAGE_TAG" "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:latest"
-    - docker push "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$IMAGE_TAG"
-    - docker push "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:latest"
+    - echo "{\"auths\":{\"$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com\":{\"username\":\"AWS\",\"password\":\"$(aws ecr get-login-password --region $AWS_REGION)\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor
+        --context .
+        --dockerfile Dockerfile
+        --destination $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$CI_COMMIT_SHORT_SHA
+        --destination $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:latest
   only:
     - main
