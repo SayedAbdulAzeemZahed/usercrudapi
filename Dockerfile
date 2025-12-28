@@ -1,31 +1,24 @@
-﻿# Use ASP.NET Core runtime image
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
-WORKDIR /app
-EXPOSE 8080
-
-# Make Kestrel listen on port 8080
-ENV ASPNETCORE_URLS=http://+:8080
-
-# Build stage
+﻿# -------- build stage --------
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# Copy csproj and restore dependencies
-COPY ["UserCrudApi.csproj", "./"]
-RUN dotnet restore "UserCrudApi.csproj"
+# copy csproj and restore first (better caching)
+COPY *.sln ./
+COPY */*.csproj ./
+RUN for f in $(ls *.csproj); do mkdir -p $(basename $f .csproj) && mv $f $(basename $f .csproj)/; done || true
+RUN dotnet restore
 
-# Copy the rest of the source
+# copy everything and publish
 COPY . .
+RUN dotnet publish -c Release -o /app/publish
 
-# Build
-RUN dotnet build "UserCrudApi.csproj" -c Release -o /app/build
-
-# Publish
-FROM build AS publish
-RUN dotnet publish "UserCrudApi.csproj" -c Release -o /app/publish /p:UseAppHost=false
-
-# Final runtime image
-FROM base AS final
+# -------- runtime stage --------
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
+
+# ASP.NET in containers commonly uses 8080
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+
 ENTRYPOINT ["dotnet", "UserCrudApi.dll"]
