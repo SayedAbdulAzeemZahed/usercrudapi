@@ -5,8 +5,6 @@ stages:
 variables:
   AWS_REGION: "eu-central-1"
   IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
-  DOCKER_TLS_CERTDIR: ""
-  DOCKER_HOST: "tcp://docker:2375"
 
 test:
   stage: test
@@ -24,10 +22,15 @@ docker_build_push:
   script:
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com\":{\"username\":\"AWS\",\"password\":\"${ECR_PASSWORD}\"}}}" > /kaniko/.docker/config.json
-    - /kaniko/executor
-        --context .
-        --dockerfile Dockerfile
-        --destination ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${CI_COMMIT_SHORT_SHA}
-        --destination ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:latest
+    - >
+      /kaniko/executor
+      --context .
+      --dockerfile Dockerfile
+      --destination ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${CI_COMMIT_SHORT_SHA}
+      --destination ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:latest
+      --push-retry 5
+      --image-fs-extract-retry 5
+      --snapshotMode=redo
   only:
     - main
+
