@@ -16,16 +16,21 @@ test:
 
 docker_build_push:
   stage: docker
+  image: amazon/aws-cli:2.32.1
+  services:
+    - name: docker:25.0.5-dind
   variables:
     AWS_REGION: "eu-central-1"
     ECR_REPO_NAME: "usercrudapi"
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
     DOCKER_BUILDKIT: "0"
-    COMPOSE_HTTP_TIMEOUT: "300"
-    DOCKER_CLIENT_TIMEOUT: "300"
-  script:
+  before_script:
+    # install docker client inside the aws-cli image
+    - yum install -y docker
     - aws --version
     - docker --version
-
+  script:
     # Login to ECR
     - aws ecr get-login-password --region "$AWS_REGION" |
       docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
@@ -41,6 +46,7 @@ docker_build_push:
     - docker push "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO_NAME:$CI_COMMIT_SHORT_SHA"
   only:
     - main
+
 
 
 
