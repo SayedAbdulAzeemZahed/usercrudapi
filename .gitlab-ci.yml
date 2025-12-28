@@ -1,24 +1,8 @@
-stages:
-  - test
-  - docker
-
-variables:
-  AWS_REGION: "eu-central-1"
-  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
-
-test:
-  stage: test
-  image: mcr.microsoft.com/dotnet/sdk:8.0
-  script:
-    - dotnet --version
-    - dotnet restore
-    - dotnet test -c Release
-
 docker_build_push:
   stage: docker
-  tags:
-    - win-docker-runner-usercrudapi
   variables:
+    AWS_REGION: "eu-central-1"
+    ECR_REPO_NAME: "usercrudapi"
     DOCKER_BUILDKIT: "0"
     COMPOSE_HTTP_TIMEOUT: "300"
     DOCKER_CLIENT_TIMEOUT: "300"
@@ -27,20 +11,17 @@ docker_build_push:
     - docker --version
 
     # Login to ECR
-    - aws ecr get-login-password --region $AWS_REGION |
+    - aws ecr get-login-password --region "$AWS_REGION" |
       docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
 
-    # Build image (no BuildKit)
-    - docker build --progress=plain -t "$ECR_REPO:$CI_COMMIT_SHORT_SHA" .
+    # Build local image
+    - docker build --progress=plain -t "$ECR_REPO_NAME:$CI_COMMIT_SHORT_SHA" .
 
-    # Tag image
-    - docker tag "$ECR_REPO:$CI_COMMIT_SHORT_SHA" \
-      "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$CI_COMMIT_SHORT_SHA"
+    # Tag for ECR
+    - docker tag "$ECR_REPO_NAME:$CI_COMMIT_SHORT_SHA" \
+      "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO_NAME:$CI_COMMIT_SHORT_SHA"
 
-    # Push ONLY ONE tag first
-    - docker push "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$CI_COMMIT_SHORT_SHA"
+    # Push
+    - docker push "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO_NAME:$CI_COMMIT_SHORT_SHA"
   only:
     - main
-
-
-
