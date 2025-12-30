@@ -1,16 +1,17 @@
 ﻿using AutoMapper;
-using UserCrudApi.Data.Repository;
-using UserCrudApi.Data;
-using UserCrudApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using UserCrudApi.Data;
+using UserCrudApi.Data.Repository;
+using UserCrudApi.Models;
 
 namespace UserCrudApi.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-
+    [Authorize(AuthenticationSchemes = "LoginForLocalUsers" , Roles = "Admin,Superadmin")]
     public class RolePrivilegeController : ControllerBase
     {
         private readonly IMapper _mapper;
