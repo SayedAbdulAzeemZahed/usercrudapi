@@ -30,14 +30,14 @@ namespace UserCrudApi.Data.Config
                 {
                     Id = 1 ,
                     Name = "Ahmad" ,
-                    Email = "ahmad@gmail.com" ,
+                    Email = "ahmad@example.com" ,
                     Address = "Halle"
                 } ,
                 new User
                 {
                     Id = 2 ,
                     Name = "Nil" ,
-                    Email = "Nil@gmail.com" ,
+                    Email = "nil@example.com" ,
                     Address = "Kabul"
                 }
             );

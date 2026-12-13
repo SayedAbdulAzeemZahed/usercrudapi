@@ -17,8 +17,8 @@ namespace UserCrudApi.Migrations
                 columns: new[] { "Id", "Address", "Email", "Name" },
                 values: new object[,]
                 {
-                    { 1, "Halle", "ahmad@gmail.com", "Ahmad" },
-                    { 2, "Kabul", "Nil@gmail.com", "Nil" }
+                    { 1, "Halle", "ahmad@example.com", "Ahmad" },
+                    { 2, "Kabul", "nil@example.com", "Nil" }
                 });
         }
 

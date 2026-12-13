@@ -287,14 +287,14 @@ namespace UserCrudApi.Migrations
                         {
                             Id = 1,
                             Address = "Halle",
-                            Email = "ahmad@gmail.com",
+                            Email = "ahmad@example.com",
                             Name = "Ahmad"
                         },
                         new
                         {
                             Id = 2,
                             Address = "Kabul",
-                            Email = "Nil@gmail.com",
+                            Email = "nil@example.com",
                             Name = "Nil"
                         });
                 });
